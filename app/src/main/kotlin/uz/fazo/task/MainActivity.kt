@@ -17,6 +17,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -100,18 +102,58 @@ class MainActivity : ComponentActivity(), Popups.Host {
         if (granted && !webGone) web.reload()
     }
 
-    /** Back: viewer → page history → app to the background (never finished, so the page stays as it is). */
+    /**
+     * Back: viewer → an open sheet, form or menu on the page (closed like Escape, see [PageBack]) → page history → app to the
+     * background (never finished, so the page stays as it is). The keyboard is hidden by the system before this runs.
+     */
     private val back = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
             when {
                 popups.back() -> Unit
-                failedUrl == null && !webGone && web.canGoBack() -> web.goBack()
-                else -> moveTaskToBack(true)
+                failedUrl != null || webGone -> moveTaskToBack(true)
+                backProbe != null -> Unit // the page is being asked already (at most BACK_PROBE_MS)
+                else -> closeDialogOrGoBack()
             }
         }
     }
+    private var backProbe: Runnable? = null
 
     private val retryRunnable = Runnable { retry() }
+
+    /** Asks the page for an open sheet, form or menu; answers later than [BACK_PROBE_MS] count as "none". */
+    private fun closeDialogOrGoBack() {
+        val timeout = Runnable {
+            backProbe = null
+            historyBackOrBackground()
+        }
+        backProbe = timeout
+        main.postDelayed(timeout, BACK_PROBE_MS)
+        web.evaluateJavascript(PageBack.PROBE) { result ->
+            if (backProbe !== timeout) return@evaluateJavascript // too late: Back already went on
+            backProbe = null
+            main.removeCallbacks(timeout)
+            if (webGone) return@evaluateJavascript
+            if (PageBack.openLayers(result) > 0) pressEscape() else historyBackOrBackground()
+        }
+    }
+
+    private fun historyBackOrBackground() {
+        if (!webGone && failedUrl == null && web.canGoBack()) web.goBack() else moveTaskToBack(true)
+    }
+
+    /** A real Escape key press in the WebView; if it does not reach the page, the topmost dialog is asked to close. */
+    private fun pressEscape() {
+        val now = SystemClock.uptimeMillis()
+        web.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE, 0))
+        web.dispatchKeyEvent(KeyEvent(now, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0))
+        main.postDelayed({
+            if (!webGone) {
+                web.evaluateJavascript(PageBack.CONFIRM) { how ->
+                    if (BuildConfig.DEBUG) android.util.Log.d("Fazo", "back closed a dialog via $how")
+                }
+            }
+        }, ESCAPE_CHECK_MS)
+    }
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
@@ -521,6 +563,8 @@ class MainActivity : ComponentActivity(), Popups.Host {
         const val RETRY_AFTER_NETWORK_MS = 800L
         const val UPDATE_CHECK_DELAY_MS = 3_000L
         const val BLUE = 0xFF0071E3.toInt()
+        const val BACK_PROBE_MS = 400L
+        const val ESCAPE_CHECK_MS = 300L
 
         /** The site's `theme-color`: white in light mode, black in dark mode. */
         fun background(dark: Boolean) = if (dark) Color.BLACK else Color.WHITE

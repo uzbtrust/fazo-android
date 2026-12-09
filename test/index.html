@@ -74,6 +74,22 @@
       <button id="mic" onclick="mic()">microphone</button>
     </section>
 
+    <section id="dialogs">
+      <button id="sheet-open" onclick="openSheet()">sheet (dialog)</button>
+    </section>
+
+    <!-- Like the site's Modal: a native <dialog> with showModal(); a «…» menu inside closes first on Escape. -->
+    <dialog id="sheet" style="width: 92vw; border-radius: 16px; border: 0; padding: 16px;">
+      <div id="menu-root" style="display: flex; gap: 8px; align-items: center;">
+        <strong style="flex: 1;">Vazifa varag‘i</strong>
+        <button id="menu-btn" onclick="toggleMenu()">…</button>
+        <div id="menu" hidden style="position: absolute; right: 16px; top: 56px; border: 1px solid #999; padding: 8px; border-radius: 8px; background: Canvas;">menyu ochiq</div>
+      </div>
+      <p>Back: avval menyu, keyin varaq yopiladi.</p>
+      <input id="sheet-input" placeholder="Izoh…" style="width: 100%; font: inherit; padding: 10px;" />
+      <button id="sheet-close" onclick="closeSheet('button')">Yopish</button>
+    </dialog>
+
     <ol id="list"></ol>
 
     <div id="composer"><input id="message" placeholder="Xabar yozing…" /><button id="send" onclick="note('send: ' + document.getElementById('message').value)">Yuborish</button></div>
@@ -169,6 +185,22 @@
         li.textContent = "Vazifa " + i;
         list.appendChild(li);
       }
+      var sheet = document.getElementById("sheet");
+      function openSheet() { sheet.showModal(); note("sheet opened"); }
+      function closeSheet(how) { if (sheet.open) { sheet.close(); note("sheet closed by " + how); } }
+      function toggleMenu() { var m = document.getElementById("menu"); m.hidden = !m.hidden; note("menu " + (m.hidden ? "closed" : "opened")); }
+      document.getElementById("menu-root").addEventListener("keydown", function (e) {
+        var m = document.getElementById("menu");
+        if (e.key !== "Escape" || m.hidden) return;
+        e.stopPropagation();
+        e.preventDefault();
+        m.hidden = true;
+        note("menu closed by Escape");
+      });
+      sheet.addEventListener("cancel", function (e) {
+        e.preventDefault();
+        closeSheet("cancel (cancelable=" + e.cancelable + ")");
+      });
       var focused = null;
       document.getElementById("message").addEventListener("focus", function () {
         setTimeout(function () {

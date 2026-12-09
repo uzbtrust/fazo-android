@@ -66,8 +66,10 @@ Kirish holati (cookie) faqat telefonda saqlanadi: zaxira nusxaga ham, yangi tele
 - Fayl tanlash (bir yoki bir nechta), kamera bilan rasmga olish, ovozli xabar.
 - Klaviatura yozish maydonini yopmaydi; tizim panellari va ekran «chuqurchasi» sahifani to‘smaydi.
 - Yorug‘/qorong‘u: sahifa telefon mavzusiga ergashadi; yuqori va pastki panel rangi sayt mavzusiga moslashadi.
-- **Orqaga**: sahifa tarixida orqaga, tarix tugasa ilova fonga o‘tadi (yopilmaydi). Ekranni burish, mavzuni
-  almashtirish yoki klaviatura sahifani qayta yuklamaydi; tizim ilovani xotiradan chiqarsa, oxirgi sahifa qaytadi.
+- **Orqaga**: avval ochiq oyna yoki menyu yopiladi (vazifa varag‘i, «Yangi vazifa», hisob oynasi, «…» menyusi —
+  klaviaturadagi Escape bilan bir xil tartibda), keyin sahifa tarixida orqaga, tarix tugasa ilova fonga o‘tadi
+  (yopilmaydi). Klaviatura ochiq bo‘lsa, birinchi bosish uni yopadi. Ekranni burish, mavzuni almashtirish yoki
+  klaviatura sahifani qayta yuklamaydi; tizim ilovani xotiradan chiqarsa, oxirgi sahifa qaytadi.
 - Sahifa eng tepasida pastga tortilsa — qayta yuklash (ro‘yxat yoki chat aylantirilayotganda ishlamaydi).
 - Telegram’dagi vazifa havolalari (`https://fazo-task.vercel.app/#vazifa=…`) ilovada ochiladi (pastda «App Links»).
 
@@ -201,5 +203,8 @@ window.fazoDesktop = {
   WebView cannot display); they go to the system DownloadManager with the session cookie.
 - Layout: the WebView sits inside the system bars, display cutouts and the keyboard (the shell pads for them and
   passes zero insets on), so `env(safe-area-inset-*)` is 0 and the layout viewport shrinks while the keyboard is open.
-- Back: page history first, then the app goes to the background (never finished). The site's sheets and dialogs
-  close on Back only if they add a history entry.
+- Back: an open modal `<dialog>` (sheet, form, account window) or an open popup menu
+  (`[aria-haspopup][aria-expanded="true"]`) is closed first: the shell presses a real Escape key in the WebView, so the
+  site's own Escape order applies (a «…» menu before its sheet); if that key never reaches the page, the topmost dialog
+  gets `requestClose()`. Then page history; then the app goes to the background (never finished). An open keyboard is
+  hidden by the system before any of this.
