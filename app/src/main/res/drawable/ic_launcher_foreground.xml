@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adaptive icon foreground: the check of assets/icon-source.svg (the site icon, a 64-unit square), scaled to
+  the 72dp visible area of the 108dp layer (x1.125, offset 18dp), so it keeps the site icon's proportions and stays
+  well inside the 66dp safe zone.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M39.6,55.125L48.9375,64.4625L68.4,43.425"
+        android:strokeWidth="6.75"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ikkinchi sahifa</title>
+    <style>
+      :root { color-scheme: light dark; font: 16px/1.4 system-ui, sans-serif; }
+      body { margin: 16px; }
+    </style>
+  </head>
+  <body>
+    <h1>Ikkinchi sahifa</h1>
+    <p id="info"></p>
+    <a href="/download?name=Viewer%20fayl.txt">download from viewer</a>
+    <script>
+      var info = { bridge: typeof window.fazoDesktop, opener: !!window.opener, href: location.href };
+      document.getElementById("info").textContent = JSON.stringify(info);
+      navigator.sendBeacon("/beacon", JSON.stringify({ kind: "second", data: info }));
+    </script>
+  </body>
+</html>

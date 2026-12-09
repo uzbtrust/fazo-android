@@ -1,0 +1,22 @@
+# Gradle / Android build output
+.gradle/
+.kotlin/
+build/
+captures/
+local.properties
+*.apk
+*.aab
+*.idsig
+
+# Signing material never lives in this repository (see README → Reliz)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+signing.properties
+.env*
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store

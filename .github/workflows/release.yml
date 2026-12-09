@@ -1,0 +1,109 @@
+name: release
+
+# Push a tag vX.Y.Z (it must match versionName in version.properties; scripts/bump.sh does both) to publish a
+# GitHub Release with the signed APK under stable names:
+#   Fazo.apk, Fazo-X.Y.Z.apk, version.json
+# so https://github.com/uzbtrust/fazo-android/releases/latest/download/Fazo.apk is always the newest build and
+# installed apps find updates through …/latest/download/version.json.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  # SHA-256 of the release signing certificate (public; the same value is in the site's assetlinks.json).
+  # The job refuses to publish an APK signed with anything else.
+  RELEASE_CERT_SHA256: c1de480350524a90c65025fc514a05818ab7d55f606c7f5793725beb26e06e78
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag matches version.properties
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          name=$(sed -n 's/^versionName=//p' version.properties)
+          code=$(sed -n 's/^versionCode=//p' version.properties)
+          echo "tag=$version versionName=$name versionCode=$code"
+          test "$version" = "$name"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Signing key from secrets
+        env:
+          FAZO_KEYSTORE_BASE64: ${{ secrets.FAZO_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$FAZO_KEYSTORE_BASE64" || { echo "secret FAZO_KEYSTORE_BASE64 is missing"; exit 1; }
+          printf '%s' "$FAZO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/fazo-android.jks"
+          echo "FAZO_KEYSTORE_FILE=$RUNNER_TEMP/fazo-android.jks" >> "$GITHUB_ENV"
+
+      - name: Unit tests, lint and the signed release APK
+        env:
+          FAZO_KEYSTORE_PASSWORD: ${{ secrets.FAZO_KEYSTORE_PASSWORD }}
+          FAZO_KEY_ALIAS: ${{ secrets.FAZO_KEY_ALIAS }}
+          FAZO_KEY_PASSWORD: ${{ secrets.FAZO_KEY_PASSWORD }}
+        run: ./gradlew --stacktrace testDebugUnitTest lintRelease assembleRelease
+
+      - name: Verify the signature, prepare the assets
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          rm -f "$RUNNER_TEMP/fazo-android.jks"
+          apk=app/build/outputs/apk/release/app-release.apk
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk" | tee verify.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" verify.txt
+          grep -qi "certificate SHA-256 digest: $RELEASE_CERT_SHA256" verify.txt
+          mkdir dist
+          cp "$apk" dist/Fazo.apk
+          cp "$apk" "dist/Fazo-$VERSION.apk"
+          printf '{"version":"%s","versionCode":%s,"url":"https://github.com/%s/releases/latest/download/Fazo.apk"}\n' \
+            "$VERSION" "$CODE" "$GITHUB_REPOSITORY" > dist/version.json
+          cat dist/version.json
+          ls -l dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          assets=(dist/Fazo.apk "dist/Fazo-$VERSION.apk" dist/version.json)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${assets[@]}" --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          else
+            gh release create "$GITHUB_REF_NAME" "${assets[@]}" --title "Fazo $VERSION" \
+              --notes-file .github/release-notes.md --latest
+          fi
+
+      - name: The stable links serve this version
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/latest/download"
+          for i in 1 2 3 4 5 6; do
+            got=$(curl -fsSL "$base/version.json" | sed -n 's/.*"versionCode":\([0-9]*\).*/\1/p') || true
+            [ "$got" = "$CODE" ] && break
+            sleep 10
+          done
+          test "$got" = "$CODE"
+          curl -fsSL -o latest.apk "$base/Fazo.apk"
+          cmp latest.apk dist/Fazo.apk
+          echo "OK: $base/Fazo.apk and version.json serve versionCode $CODE"

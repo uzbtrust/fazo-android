@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <title>Fazo Android test</title>
+    <script>
+      // Head script, like the site's own: what exists before the page renders?
+      window.__events = [];
+      window.__head = {
+        bridge: typeof window.fazoDesktop,
+        channelVisible: typeof window.__fazoAndroidChannel,
+        dark: matchMedia("(prefers-color-scheme: dark)").matches,
+      };
+      window.addEventListener("fazo-desktop", function () {
+        window.__events.push({ t: Math.round(performance.now()), ready: document.readyState });
+        if (window.render) window.render();
+        if (window.beacon) window.beacon("event", { count: window.__events.length });
+      });
+    </script>
+    <style>
+      :root { color-scheme: light dark; font: 15px/1.4 system-ui, sans-serif; }
+      body { margin: 0; padding: 12px 12px 90px; }
+      h1 { font-size: 18px; margin: 4px 0 8px; }
+      button, a.btn, label.btn { display: inline-block; margin: 3px 2px; padding: 9px 10px; font: inherit; border-radius: 8px;
+        border: 1px solid #999; background: transparent; color: inherit; text-decoration: none; }
+      section { margin: 10px 0; }
+      pre { background: color-mix(in srgb, currentColor 8%, transparent); padding: 8px; border-radius: 8px; white-space: pre-wrap;
+        font-size: 11px; margin: 6px 0; }
+      #list li { padding: 12px 4px; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+      #composer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px;
+        background: Canvas; border-top: 1px solid #999; }
+      #composer input { flex: 1; font: inherit; padding: 10px; border-radius: 10px; border: 1px solid #999; }
+      input[type=file] { display: none; }
+    </style>
+  </head>
+  <body>
+    <h1>Fazo Android test</h1>
+    <pre id="state"></pre>
+
+    <section id="bridge">
+      <button id="b-badge" onclick="fazoDesktop.badge(3); note('badge(3)')">badge</button>
+      <button id="b-notify" onclick="fazoDesktop.notify('Fazo', 'Sinov'); note('notify')">notify</button>
+      <button id="b-dark" onclick="fazoDesktop.theme('dark'); document.documentElement.style.background='#000'; document.body.style.color='#fff'; note('theme(dark)')">theme dark</button>
+      <button id="b-light" onclick="fazoDesktop.theme('light'); document.documentElement.style.background=''; document.body.style.color=''; note('theme(light)')">theme light</button>
+      <button id="b-autostart" onclick="run('autostart', fazoDesktop.autostart())">autostart</button>
+      <button id="b-setautostart" onclick="run('setAutostart', fazoDesktop.setAutostart(true))">setAutostart</button>
+      <button id="b-update" onclick="run('checkUpdate', fazoDesktop.checkUpdate())">checkUpdate</button>
+      <button id="b-invalid" onclick="invalid()">invalid args</button>
+    </section>
+
+    <section id="links">
+      <button id="oauth-async">open after await</button>
+      <a class="btn" id="ext-blank" href="https://example.org/?from=fazo-android-test" target="_blank" rel="noopener">ext _blank</a>
+      <a class="btn" id="ext-same" href="https://example.com/?from=fazo-android-test">ext same tab</a>
+      <a class="btn" id="second-blank" href="/second.html?via=blank" target="_blank">fazo _blank</a>
+      <button id="catch-fazo" onclick="catcher('/second.html?via=catcher')">open('')→fazo</button>
+      <button id="catch-ext" onclick="catcher('https://t.me/telegram')">open('')→t.me</button>
+      <a class="btn" id="mail" href="mailto:test@example.com">mailto</a>
+      <a class="btn" id="tel" href="tel:+998000000000">tel</a>
+      <a class="btn" id="tg" href="tg://resolve?domain=telegram">tg:</a>
+      <a class="btn" id="list-page" href="/list.html">list page</a>
+    </section>
+
+    <section id="files">
+      <label class="btn" id="f-single">file<input type="file" id="file1" /></label>
+      <label class="btn" id="f-multi">files (multiple)<input type="file" id="file2" multiple /></label>
+      <label class="btn" id="f-capture">camera (capture)<input type="file" id="file3" accept="image/*" capture="environment" /></label>
+      <label class="btn" id="f-images">images<input type="file" id="file4" accept="image/*,.pdf" multiple /></label>
+      <a class="btn" id="dl" href="/download">download</a>
+      <a class="btn" id="dl-blank" href="/download?name=Fazo%20_blank%20fayl.txt" target="_blank">download _blank</a>
+      <button id="mic" onclick="mic()">microphone</button>
+    </section>
+
+    <ol id="list"></ol>
+
+    <div id="composer"><input id="message" placeholder="Xabar yozing…" /><button id="send" onclick="note('send: ' + document.getElementById('message').value)">Yuborish</button></div>
+
+    <script>
+      var log = [];
+      function beacon(kind, data) {
+        try { navigator.sendBeacon("/beacon", JSON.stringify({ kind: kind, data: data })); } catch (e) {}
+      }
+      window.beacon = beacon;
+      function note(text, data) {
+        log.push(text);
+        beacon("note", { text: text, data: data });
+        render();
+      }
+      function render() {
+        var d = window.fazoDesktop;
+        var vv = window.visualViewport;
+        document.getElementById("state").textContent = JSON.stringify(
+          {
+            ua: navigator.userAgent,
+            head: window.__head,
+            bridge: d ? { version: d.version, platform: d.platform, fullscreen: d.fullscreen, keys: Object.keys(d), frozen: Object.isFrozen(d) } : null,
+            channelNow: typeof window.__fazoAndroidChannel,
+            events: window.__events,
+            dark: matchMedia("(prefers-color-scheme: dark)").matches,
+            viewport: [innerWidth, innerHeight, vv ? Math.round(vv.height) : null],
+            log: log.slice(-8),
+          },
+          null,
+          1,
+        );
+      }
+      window.render = render;
+      window.addEventListener("resize", render);
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (e) { note("scheme change: dark=" + e.matches); });
+      function run(name, promise) {
+        Promise.resolve(promise).then(
+          function (v) { note(name + " → " + JSON.stringify(v), v); },
+          function (e) { note(name + " ✗ " + e); },
+        );
+      }
+      function invalid() {
+        var threw = [];
+        [
+          function () { fazoDesktop.badge("x"); },
+          function () { fazoDesktop.badge(-1); },
+          function () { fazoDesktop.notify(42); },
+          function () { fazoDesktop.notify(); },
+          function () { fazoDesktop.theme("blue"); },
+          function () { fazoDesktop.theme(); },
+          function () { fazoDesktop.setAutostart("yes").catch(function (e) { threw.push("rejected " + e); }); },
+          function () { fazoDesktop.version = "9"; fazoDesktop.platform = "x"; },
+        ].forEach(function (f, i) {
+          try { f(); } catch (e) { threw.push(i + ": " + e); }
+        });
+        setTimeout(function () { note("invalid args, threw: " + JSON.stringify(threw) + " version still " + fazoDesktop.version); }, 50);
+      }
+      function catcher(url) {
+        var tab = window.open("", "_blank");
+        note("catcher " + url + " gotWindow=" + !!tab);
+        setTimeout(function () { if (tab) tab.location.href = url; }, 300);
+      }
+      function mic() {
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(
+          function (s) {
+            note("mic: granted, tracks=" + s.getAudioTracks().length);
+            s.getTracks().forEach(function (t) { t.stop(); });
+          },
+          function (e) { note("mic: " + e.name); },
+        );
+      }
+      // Like the site's «Google Calendar’ni ulash»: an awaited request, then window.open(…, "noopener").
+      document.getElementById("oauth-async").addEventListener("click", async function () {
+        await fetch("/slow?ms=1500", { cache: "no-store" });
+        var w = window.open("https://accounts.google.com/o/oauth2/v2/auth?client_id=fazo-android-test&response_type=code&scope=openid&redirect_uri=https%3A%2F%2Ffazo-task.vercel.app%2Fapi%2Fgoogle%2Fcallback", "_blank", "noopener");
+        note("open after await: returned " + (w === null ? "null" : typeof w) + ", page still " + location.pathname);
+      });
+      ["file1", "file2", "file3", "file4"].forEach(function (id) {
+        document.getElementById(id).addEventListener("change", function (e) {
+          var files = Array.prototype.slice.call(e.target.files);
+          var info = files.map(function (f) { return f.name + " (" + f.size + " B, " + (f.type || "?") + ")"; });
+          if (!files.length) return note(id + ": nothing");
+          files[0].arrayBuffer().then(
+            function (buf) { note(id + ": " + files.length + " file(s): " + info.join(", ") + "; read " + buf.byteLength + " B"); },
+            function (err) { note(id + ": " + info.join(", ") + "; read failed " + err); },
+          );
+        });
+      });
+      var list = document.getElementById("list");
+      for (var i = 1; i <= 60; i++) {
+        var li = document.createElement("li");
+        li.textContent = "Vazifa " + i;
+        list.appendChild(li);
+      }
+      var focused = null;
+      document.getElementById("message").addEventListener("focus", function () {
+        setTimeout(function () {
+          var r = document.getElementById("message").getBoundingClientRect();
+          var vv = window.visualViewport;
+          note("composer focus: input bottom " + Math.round(r.bottom) + " / viewport " + innerHeight + " / visual " + (vv ? Math.round(vv.height) : "?"));
+        }, 1200);
+      });
+      render();
+    </script>
+  </body>
+</html>

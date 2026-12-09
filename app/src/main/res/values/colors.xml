@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fazo_blue">#FF0071E3</color>
+    <color name="ic_launcher_background">#FF0071E3</color>
+    <!-- The site's theme-color: white (light) / black (dark). -->
+    <color name="fazo_bg">#FFFFFFFF</color>
+    <color name="fazo_bg_light">#FFFFFFFF</color>
+    <color name="fazo_bg_dark">#FF000000</color>
+</resources>

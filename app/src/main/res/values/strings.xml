@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fazo</string>
+
+    <string name="offline_title">Internetga ulanib bo‘lmadi</string>
+    <string name="offline_text">Internet aloqasini tekshiring. Aloqa tiklanishi bilan sahifa o‘zi ochiladi.</string>
+    <string name="retry">Qayta urinish</string>
+
+    <string name="viewer_close">Yopish</string>
+    <string name="file_chooser_title">Fayl tanlash</string>
+    <string name="no_app">Bu havolani ochadigan ilova topilmadi</string>
+    <string name="mic_denied">Mikrofonga ruxsat berilmadi. Uni ilova sozlamalarida yoqish mumkin.</string>
+
+    <string name="download_started">Yuklab olinmoqda: %1$s</string>
+    <string name="download_failed">Faylni yuklab bo‘lmadi</string>
+    <string name="download_needs_storage">Faylni saqlash uchun xotiraga ruxsat kerak</string>
+
+    <string name="update_title">Yangi versiya bor</string>
+    <string name="update_message">Fazo %1$s chiqdi. Yuklab olib, eski ilova ustidan o‘rnating — kirish holati va ma’lumotlaringiz saqlanib qoladi.</string>
+    <string name="update_download">Yuklab olish</string>
+    <string name="update_later">Keyinroq</string>
+</resources>
