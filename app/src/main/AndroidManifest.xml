@@ -33,6 +33,7 @@
     <!-- allowBackup=false covers every backup before Android 12; dataExtractionRules covers 12+. -->
     <application
         android:allowBackup="false"
+        android:appCategory="productivity"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"

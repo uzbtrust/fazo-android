@@ -20,6 +20,8 @@ env:
   # SHA-256 of the release signing certificate (public; the same value is in the site's assetlinks.json).
   # The job refuses to publish an APK signed with anything else.
   RELEASE_CERT_SHA256: c1de480350524a90c65025fc514a05818ab7d55f606c7f5793725beb26e06e78
+  # Not a secret (a secret this short would be masked in every log line that mentions the repository name).
+  FAZO_KEY_ALIAS: fazo
 
 jobs:
   release:
@@ -56,7 +58,6 @@ jobs:
       - name: Unit tests, lint and the signed release APK
         env:
           FAZO_KEYSTORE_PASSWORD: ${{ secrets.FAZO_KEYSTORE_PASSWORD }}
-          FAZO_KEY_ALIAS: ${{ secrets.FAZO_KEY_ALIAS }}
           FAZO_KEY_PASSWORD: ${{ secrets.FAZO_KEY_PASSWORD }}
         run: ./gradlew --stacktrace testDebugUnitTest lintRelease assembleRelease
 

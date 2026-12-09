@@ -109,14 +109,13 @@ berayotgani tekshiriladi. Har push’da `ci` jarayoni debug build, lint va testl
 
 **Imzo kaliti repoda yo‘q.** U egasining kompyuterida (`~/.fazo-keys/fazo-android.jks`, parollar
 `~/.fazo-keys/fazo-android.properties`) va GitHub Actions secret’larida: `FAZO_KEYSTORE_BASE64`,
-`FAZO_KEYSTORE_PASSWORD`, `FAZO_KEY_ALIAS`, `FAZO_KEY_PASSWORD`. Kalit yo‘qolsa, o‘rnatilgan ilovalar yangilanishni
+`FAZO_KEYSTORE_PASSWORD`, `FAZO_KEY_PASSWORD` (kalit nomi — `fazo` — sir emas, `release.yml` da yozilgan). Kalit yo‘qolsa, o‘rnatilgan ilovalar yangilanishni
 qabul qilmaydi (o‘chirib qayta o‘rnatish kerak bo‘ladi) va App Links tasdig‘i buziladi — `~/.fazo-keys` papkasining
 zaxira nusxasini xavfsiz joyda saqlang. Secret’larni qayta yozish:
 
 ```sh
 base64 -i ~/.fazo-keys/fazo-android.jks | gh secret set FAZO_KEYSTORE_BASE64
 sed -n 's/^storePassword=//p' ~/.fazo-keys/fazo-android.properties | gh secret set FAZO_KEYSTORE_PASSWORD
-sed -n 's/^keyAlias=//p'      ~/.fazo-keys/fazo-android.properties | gh secret set FAZO_KEY_ALIAS
 sed -n 's/^keyPassword=//p'   ~/.fazo-keys/fazo-android.properties | gh secret set FAZO_KEY_PASSWORD
 ```
 
