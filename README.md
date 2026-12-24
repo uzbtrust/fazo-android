@@ -121,7 +121,7 @@ sed -n 's/^storePassword=//p' ~/.fazo-keys/fazo-android.properties | gh secret s
 sed -n 's/^keyPassword=//p'   ~/.fazo-keys/fazo-android.properties | gh secret set FAZO_KEY_PASSWORD
 ```
 
-Ilova belgisi `assets/icon-source.svg` (sayt belgisi) dan: adaptiv belgi va «themed icon» qatlami
+Ilova belgisi `assets/logo.svg` (Fazo logotipi) dan: adaptiv belgi va «themed icon» qatlami
 `app/src/main/res/drawable/` da (vektor), eski PNG’lar `java scripts/IconGen.java app/src/main/res` bilan yasaladi.
 
 ## Ishlab chiqish

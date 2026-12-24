@@ -1,17 +1,21 @@
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 
 /**
- * Legacy launcher icons (PNG) from the same geometry as assets/icon-source.svg: a #0071e3 rounded square (rx 17/64)
- * with a white check. Android 8+ uses the adaptive icon (mipmap-anydpi); these PNGs are the fallback.
+ * Legacy launcher icons (PNG): a #0071e3 rounded square (rx 17/64) with the white Fazo mark of assets/logo.svg
+ * (assets/logo-small.svg up to 72 px). Run from the repository root. Android 8+ uses the adaptive icon (mipmap-anydpi); these PNGs are the fallback.
  *
  *   java scripts/IconGen.java app/src/main/res
  */
@@ -31,8 +35,32 @@ public class IconGen {
         if (args.length > 1) ImageIO.write(render(Integer.parseInt(args[2]), false), "png", new File(args[1]));
     }
 
-    /** Square: 44/48 of the canvas (legacy keyline). Round: a 44/48 circle. The check keeps the site icon's scale. */
-    static BufferedImage render(int size, boolean round) {
+    /** The outlines of a mark file as one shape: absolute M, C, Q, L and Z on a 256-unit grid. */
+    static Path2D.Double mark(String file) throws Exception {
+        Path2D.Double shape = new Path2D.Double(Path2D.WIND_NON_ZERO);
+        Matcher outline = Pattern.compile(" d=\"([^\"]+)\"").matcher(Files.readString(Path.of("assets", file)));
+        while (outline.find()) {
+            Matcher step = Pattern.compile("([MCQLZ])([^MCQLZ]*)").matcher(outline.group(1));
+            while (step.find()) {
+                Matcher number = Pattern.compile("-?\\d*\\.?\\d+").matcher(step.group(2));
+                double[] v = number.results().mapToDouble(m -> Double.parseDouble(m.group())).toArray();
+                int each = switch (step.group(1)) { case "C" -> 6; case "Q" -> 4; case "Z" -> 0; default -> 2; };
+                if (each == 0) shape.closePath();
+                for (int i = 0; each > 0 && i + each <= v.length; i += each) {
+                    switch (step.group(1)) {
+                        case "M" -> shape.moveTo(v[i], v[i + 1]);
+                        case "L" -> shape.lineTo(v[i], v[i + 1]);
+                        case "Q" -> shape.quadTo(v[i], v[i + 1], v[i + 2], v[i + 3]);
+                        default -> shape.curveTo(v[i], v[i + 1], v[i + 2], v[i + 3], v[i + 4], v[i + 5]);
+                    }
+                }
+            }
+        }
+        return shape;
+    }
+
+    /** Square: 44/48 of the canvas (legacy keyline). Round: a 44/48 circle, the mark a little smaller to stay inside. */
+    static BufferedImage render(int size, boolean round) throws Exception {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -47,16 +75,16 @@ public class IconGen {
         } else {
             g.fill(new RoundRectangle2D.Double(origin, origin, tile, tile, 34 * unit, 34 * unit));
         }
-        // In the circle the check sits on the circle's 72/108 adaptive scale, a little smaller than in the square.
-        double checkUnit = round ? unit * 0.9 : unit;
-        double checkOrigin = origin + (tile - 64 * checkUnit) / 2.0;
-        Path2D.Double check = new Path2D.Double();
-        check.moveTo(checkOrigin + 19.2 * checkUnit, checkOrigin + 33.0 * checkUnit);
-        check.lineTo(checkOrigin + 27.5 * checkUnit, checkOrigin + 41.3 * checkUnit);
-        check.lineTo(checkOrigin + 44.8 * checkUnit, checkOrigin + 22.6 * checkUnit);
+        boolean small = size <= 72;
+        double share = (small ? 0.74 : 0.66) * (round ? 0.94 : 1);
+        double scale = tile * share / 239.0;
+        AffineTransform place = new AffineTransform();
+        place.translate(size / 2.0, size / 2.0);
+        place.scale(scale, scale);
+        // Centre of the mark's bounding box.
+        place.translate(-120.4, -124.75);
         g.setColor(Color.WHITE);
-        g.setStroke(new BasicStroke((float) (6 * checkUnit), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.draw(check);
+        g.fill(place.createTransformedShape(mark(small ? "logo-small.svg" : "logo.svg")));
         g.dispose();
         return img;
     }
